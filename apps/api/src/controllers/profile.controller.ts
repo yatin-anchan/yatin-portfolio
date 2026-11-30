@@ -1,11 +1,11 @@
 import type { Request, Response } from 'express';
-import { findProfile } from '../services/profile.service.js';
+import { findPublicProfile } from '../services/profile.service.js';
 
 export async function getProfile(
   _req: Request,
   res: Response,
 ): Promise<void> {
-  const profile = await findProfile();
+  const profile = await findPublicProfile();
 
   if (!profile) {
     res.status(404).json({
@@ -17,19 +17,7 @@ export async function getProfile(
     return;
   }
 
-  const {
-    isEmailVisible,
-    isPhoneVisible,
-    email,
-    phone,
-    ...publicProfile
-  } = profile;
-
   res.status(200).json({
-    data: {
-      ...publicProfile,
-      email: isEmailVisible ? email : null,
-      phone: isPhoneVisible ? phone : null,
-    },
+    data: profile,
   });
 }

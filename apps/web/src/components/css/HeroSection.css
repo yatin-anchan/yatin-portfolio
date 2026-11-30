@@ -802,26 +802,69 @@
 /* ---------- 12. Header, content, indicators ---------- */
 
 .hero__content {
+  --font-ui: 'Open Sans', 'Noto Sans', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+  --accent: #c2491a;
+
   position: absolute;
   z-index: 15;
-  left: calc(var(--u) * 15.5);
-  top: 27%;
-  width: calc(var(--u) * 30);
+  left: calc(var(--u) * 25);
+  top: 22%;
+  width: calc(var(--u) * 40);
   min-width: 18rem;
+  max-width: 38rem;
+  font-family: var(--font-ui);
 }
 
-/* Soft cream wash keeps text legible over the sky and mist */
-.hero__content::before {
+:root[data-theme='dark'] .hero__content { --accent: #f0a06a; }
+
+/* Fog behind the text, replacing the old flat wash. Several soft wisps, masked to fade to
+   nothing before the box edge (no visible rectangle). The shared wind (--wind, --wind-force,
+   written by lib/windSystem.ts) pushes the bank sideways; a slow keyframe drift keeps it alive.
+   `translate` carries the wind and `transform` carries the drift, so they never fight.
+   ::before is the day fog, ::after the night fog; they cross-fade with the theme. */
+.hero__content::before,
+.hero__content::after {
   content: '';
   position: absolute;
   z-index: -1;
-  inset: -12% -22% -10% -14%;
-  background: radial-gradient(ellipse at 40% 50%, rgba(246, 238, 220, 0.78), rgba(246, 238, 220, 0) 70%);
-  transition: background 1.6s ease;
+  inset: -12% -24% -10% -16%;
+  pointer-events: none;
+  filter: blur(8px);
+  -webkit-mask-image: radial-gradient(ellipse closest-side at 50% 50%, #000 55%, transparent 100%);
+  mask-image: radial-gradient(ellipse closest-side at 50% 50%, #000 55%, transparent 100%);
+  translate: calc(var(--wind) * 4%) 0;
+  will-change: transform, translate, opacity;
+  transition: opacity 1.6s ease, translate 0.6s linear;
 }
 
-:root[data-theme='dark'] .hero__content::before {
-  background: radial-gradient(ellipse at 40% 50%, rgba(8, 12, 26, 0.72), rgba(8, 12, 26, 0) 70%);
+.hero__content::before {
+  background:
+    radial-gradient(ellipse 30% 36% at 34% 46%, rgba(250, 244, 232, 0.8), transparent 100%),
+    radial-gradient(ellipse 28% 32% at 62% 40%, rgba(250, 244, 232, 0.6), transparent 100%),
+    radial-gradient(ellipse 32% 22% at 46% 76%, rgba(250, 244, 232, 0.7), transparent 100%),
+    radial-gradient(ellipse 22% 26% at 76% 66%, rgba(250, 244, 232, 0.45), transparent 100%),
+    radial-gradient(ellipse 22% 22% at 28% 24%, rgba(250, 244, 232, 0.5), transparent 100%);
+  opacity: calc(0.8 + var(--wind-force) * 0.2);
+  animation: hero-text-fog 46s ease-in-out infinite alternate;
+}
+
+.hero__content::after {
+  background:
+    radial-gradient(ellipse 30% 36% at 34% 46%, rgba(8, 13, 30, 0.7), transparent 100%),
+    radial-gradient(ellipse 28% 32% at 62% 40%, rgba(8, 13, 30, 0.5), transparent 100%),
+    radial-gradient(ellipse 32% 22% at 46% 76%, rgba(8, 13, 30, 0.6), transparent 100%),
+    radial-gradient(ellipse 22% 26% at 76% 66%, rgba(8, 13, 30, 0.4), transparent 100%),
+    radial-gradient(ellipse 22% 22% at 28% 24%, rgba(8, 13, 30, 0.45), transparent 100%);
+  opacity: 0;
+  animation: hero-text-fog 54s ease-in-out -20s infinite alternate;
+}
+
+:root[data-theme='dark'] .hero__content::after { opacity: 1; }
+:root[data-theme='dark'] .hero__content::before { opacity: 0; }
+
+@keyframes hero-text-fog {
+  from { transform: translate3d(-2%, 0, 0) scale(1); }
+  to   { transform: translate3d(2.5%, -1.5%, 0) scale(1.05); }
 }
 
 .hero__content > * {
@@ -832,100 +875,94 @@
 .hero__content > :nth-child(4) { animation-delay: 0.36s; }
 .hero__content > :nth-child(5) { animation-delay: 0.48s; }
 
+/* Label + mountain mark */
 .hero__eyebrow {
   display: flex;
   align-items: center;
   gap: 1.1rem;
-  margin: 0 0 1.1rem;
-  color: #5c6660;
-  font-size: clamp(0.72rem, 0.9vw, 0.95rem);
-  letter-spacing: 0.45em;
-  transition: color 1.6s ease;
-}
-
-:root[data-theme='dark'] .hero__eyebrow {
-  color: #a9b6c9;
-}
-
-.hero__eyebrow::after {
-  content: '';
-  width: clamp(2.5rem, 4vw, 4.5rem);
-  height: 1px;
-  background: currentColor;
-  opacity: 0.7;
-}
-
-.hero__title {
-  margin: 0;
+  margin: 0 0 1rem;
   color: var(--forest);
-  font-size: clamp(3rem, calc(var(--u) * 6.6), 8rem);
+  font-size: clamp(0.85rem, calc(var(--u) * 1.35), 1.4rem);
   font-weight: 700;
-  line-height: 0.96;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.3em;
   text-transform: uppercase;
   transition: color 1.6s ease;
 }
 
-.hero__title span { display: block; }
+.hero__mark {
+  flex: none;
+  width: clamp(2.4rem, calc(var(--u) * 3.1), 3.6rem);
+  height: auto;
+  overflow: visible;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 
-.hero__role {
-  margin: 1.2rem 0 1.4rem;
-  color: var(--burnt-orange);
-  font-size: clamp(0.78rem, calc(var(--u) * 1.02), 1.15rem);
-  font-weight: 600;
-  letter-spacing: 0.34em;
+.site-header__logo {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  color: inherit;
+  text-decoration: none;
+  transition: transform 250ms ease;
+}
+
+.site-header__logo svg {
+  display: block;
+  width: 48px;
+  height: 32px;
+}
+
+/* Name: light first name stacked over a heavy surname, same sans */
+.hero__title {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  color: var(--forest);
+  font-size: clamp(3rem, calc(var(--u) * 6.6), 7.5rem);
+  line-height: 0.95;
+  text-transform: uppercase;
   transition: color 1.6s ease;
 }
 
-:root[data-theme='dark'] .hero__role {
-  color: #e58a4e;
+.hero__title-first {
+  font-size: 0.94em;
+  font-weight: 300;
+  letter-spacing: 0.07em;
+}
+
+.hero__title-last {
+  font-weight: 800;
+  letter-spacing: 0.005em;
+}
+
+/* Job title (from the backend) */
+.hero__role {
+  min-height: 1.5em; /* reserves the line while the title loads */
+  margin: 1.5rem 0 -0.4rem;
+  color: var(--accent);
+  font-size: clamp(1rem, calc(var(--u) * 2.2), 2.2rem);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1.3;
+  text-transform: uppercase;
+  transition: color 1.6s ease;
 }
 
 .hero__description {
-  max-width: 24em;
-  margin: 0 0 2rem;
-  color: #34443b;
-  font-size: clamp(1rem, calc(var(--u) * 1.2), 1.45rem);
-  font-style: italic;
-  line-height: 1.55;
+  max-width: 23em;
+  margin: 0 0 1.7rem;
+  color: #2b3c33;
+  font-size: clamp(0.95rem, calc(var(--u) * 1.45), 1.6rem);
+  font-weight: 400;
+  line-height: 1.45;
   transition: color 1.6s ease;
 }
 
-:root[data-theme='dark'] .hero__description {
-  color: #c7d0dd;
-}
-
-.hero__cta {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.9rem;
-  padding: 1rem 1.9rem;
-  border-radius: 3px 6px 4px 7px;
-  background: var(--burnt-orange);
-  color: var(--cream);
-  font-size: clamp(0.76rem, 0.95vw, 0.98rem);
-  font-weight: 600;
-  letter-spacing: 0.2em;
-  text-decoration: none;
-  box-shadow: 0 6px 16px rgba(120, 52, 18, 0.28);
-  transition: transform 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease;
-}
-
-.hero__cta:hover {
-  background: #a3441a;
-  transform: translateY(-2px);
-  box-shadow: 0 10px 22px rgba(120, 52, 18, 0.34);
-}
-
-.hero__cta:active {
-  transform: translateY(1px);
-  box-shadow: 0 3px 8px rgba(120, 52, 18, 0.3);
-}
-
-.hero__cta-arrow { display: inline-block; transition: transform 0.25s ease; }
-.hero__cta:hover .hero__cta-arrow { transform: translateX(5px); }
-
+:root[data-theme='dark'] .hero__description { color: #d4dce8; }
 /* Expedition progress (driven by real scroll position via --progress) */
 
 .hero__expedition {
@@ -1138,7 +1175,7 @@
 /* ---------- Tablet / small laptop tweaks ---------- */
 
 @media (max-width: 1100px) and (min-aspect-ratio: 1/1) {
-  .hero__content { left: calc(var(--u) * 13); width: calc(var(--u) * 36); }
+  .hero__content { left: calc(var(--u) * 8); width: calc(var(--u) * 40); }
 }
 
 /* ---------- Portrait & phones: recomposed, not scaled ---------- */
@@ -1153,8 +1190,6 @@
   .hero__cloud--near { width: 80vw; height: 20vw; }
   .hero__cloud--mid-a { width: 62vw; height: 15vw; }
   .hero__cloud--mid-b { width: 54vw; height: 13vw; top: 36%; }
-  .hero__cloud--far-b { display: none; }
-
   .hero__range { right: -10vw; width: 170vw; }
   .hero__fog { left: -45vw; width: 190vw; }
   .hero__fog--high-a { bottom: calc(16% + 24vw); height: 27vw; }
@@ -1165,7 +1200,6 @@
   .hero__mist { bottom: 20%; }
 
   .hero__bird { width: 7vw; }
-  .hero__bird:nth-child(n + 3) { display: none; }
 
   .hero__tree { left: -31vw; top: -6vw; width: 122vw; }
   .hero__garland { left: 4vw; top: 9vw; width: 40vw; }
@@ -1180,23 +1214,20 @@
 
   .hero__foreground { left: -30vw; width: 170vw; height: 57vw; }
 
-  .hero__leaf { width: calc(var(--size) * 2.6vw); }
-  .hero__leaf:nth-child(n + 6) { display: none; }
+  .hero__leaf { width: calc(var(--size) * 2.1vw); }
 
   .hero__content {
     left: clamp(1.25rem, 7vw, 4rem);
-    top: 29%;
-    width: min(78vw, 30rem);
+    top: 12%;
+    width: min(84vw, 30rem);
     min-width: 0;
   }
 
-  .hero__content::before { inset: -8% -14% -6% -12%; }
-  .hero__title { font-size: clamp(2.7rem, 13vw, 6rem); }
-  .hero__role { font-size: clamp(0.72rem, 2.9vw, 1rem); letter-spacing: 0.26em; margin: 0.9rem 0 1rem; }
-  .hero__description { font-size: clamp(0.98rem, 4vw, 1.3rem); margin-bottom: 1.5rem; }
-  .hero__cta { padding: 0.9rem 1.4rem; font-size: 0.75rem; }
-
-  .hero__expedition { display: none; }
+  .hero__eyebrow { font-size: 0.85rem; }
+  .hero__title { font-size: clamp(2.8rem, 14vw, 4.8rem); }
+  .hero__role { font-size: clamp(1rem, 5vw, 1.5rem); letter-spacing: 0.08em; }
+  .hero__description { font-size: clamp(0.95rem, 3.8vw, 1.2rem); margin-bottom: 1.3rem; }
+  .hero__cta { font-size: clamp(0.85rem, 3.6vw, 1.1rem); }
 }
 
 /* ---------- Reduced motion: a complete, still scene ---------- */

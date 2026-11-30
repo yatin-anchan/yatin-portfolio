@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, MouseEvent, RefObject } from 'react';
 import { createLeafController } from '../lib/fallingLeaves';
 import { createWindSystem } from '../lib/windSystem';
+import { fetchPublicProfile } from '../lib/profileApi';
 import './css/HeroSection.css';
 import dayAmbience from '../assets/audio/mountain-day-ambience.mp3'
 import nightAmbience from '../assets/audio/mountain-night-ambience.mp3';
 import windAmbience from '../assets/audio/freesound_community-lonely-winter-breeze-36867.mp3';
 import flagAmbience from '../assets/audio/freesound_community-cloth-flapping-on-a-clothesline-gently-6148.mp3';
+import TextFog from './TextFog';
 
 import treeBranch from '../assets/tree-branch.png';
 import cairnWithBanner from '../assets/cairn-with-banner.png';
@@ -278,9 +280,9 @@ function useWindEnvironment(rootRef: RefObject<HTMLElement | null>) {
 }
 
 
-const AMBIENT_VOLUME = 1.0;
-const WIND_VOLUME = 0.38;
-const FLAG_VOLUME = 0.32;
+const AMBIENT_VOLUME = 2.0;
+const WIND_VOLUME = 0.55;
+const FLAG_VOLUME = 0.48;
 const CROSSFADE_MS = 3000;
 
 type AmbientTheme = 'light' | 'dark';
@@ -325,6 +327,17 @@ function useAmbientAudio() {
 
       context = new AudioContext();
 
+
+      const compressor = context.createDynamicsCompressor();
+
+compressor.threshold.value = -18;
+compressor.knee.value = 18;
+compressor.ratio.value = 3;
+compressor.attack.value = 0.003;
+compressor.release.value = 0.25;
+
+compressor.connect(context.destination);
+
       const createTrack = (src: string, initialGain: number): Track => {
         const audio = new Audio(src);
         const LOOP_DURATION_SECONDS = 30;
@@ -332,6 +345,9 @@ function useAmbientAudio() {
 audio.loop = false;
 audio.preload = 'auto';
 audio.volume = 1;
+
+// Begin fetching the audio as soon as the audio graph is created.
+audio.load();
 
 const loopHandler = () => {
   const duration = audio.duration;
@@ -359,7 +375,9 @@ audio.addEventListener('timeupdate', loopHandler);
 
         source.connect(panner);
         panner.connect(gain);
-        gain.connect(context!.destination);
+        gain.connect(compressor);
+
+
 
         return {
   audio,
@@ -381,26 +399,44 @@ audio.addEventListener('timeupdate', loopHandler);
       };
     };
 
+    // Create the audio elements and begin preloading before user interaction.
+// Playback will still wait for the first user gesture.
+createAudioGraph();
+
 const playActiveTrack = async () => {
   if (!tracks || !context) return;
 
   try {
-    // Request playback immediately during the user's interaction.
-    const playback = [
-      tracks[theme].audio.play(),
-      tracks.wind.audio.play(),
-      tracks.flag.audio.play(),
+    // Resume the audio context immediately during the user interaction.
+    const resumePromise = context.resume();
+
+    // Start each track independently. One failed track must not block
+    // the other tracks or the day/night crossfade.
+    const activeTracks = [
+      tracks[theme],
+      tracks.wind,
+      tracks.flag,
     ];
 
-    await context.resume();
-    await Promise.all(playback);
+    activeTracks.forEach((track) => {
+      void track.audio.play().catch((error) => {
+        console.warn('[Hero Audio] Track playback failed:', error);
+      });
+    });
+
+    await resumePromise;
+
+    if (context.state !== 'running') {
+      throw new Error(`AudioContext state: ${context.state}`);
+    }
 
     unlocked = true;
     kick();
+
     console.info(`[Hero Audio] Playing ${theme} ambience`);
   } catch (error) {
     unlocked = false;
-    console.error('[Hero Audio] Playback failed:', error);
+    console.error('[Hero Audio] Playback startup failed:', error);
   }
 };
 
@@ -683,16 +719,39 @@ function NightSky() {
     </>
   );
 }
+
 function HeroSection({ projectsHref = '#projects' }: HeroSectionProps) {
   const rootRef = useRef<HTMLElement>(null);
   const [stage, setStage] = useState(0);
+  const [jobTitle, setJobTitle] = useState('Web Developer');
 
   useScrollProgress(rootRef, setStage);
   useWindEnvironment(rootRef);
   useAmbientAudio();
 
+  useEffect(() => {
+    const controller = new AbortController();
+
+    void fetchPublicProfile(controller.signal)
+      .then((profile) => {
+        setJobTitle(profile.professionalTitle);
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+
+        console.error('[Hero] Failed to load job title:', error);
+      });
+
+    return () => controller.abort();
+  }, []);
+
   return (
-    <section id="home" className="hero" ref={rootRef} aria-label="Introduction">
+    <section
+      id="home"
+      className="hero"
+      ref={rootRef}
+      aria-label="Introduction"
+    >
       <svg className="hero__defs" width="0" height="0" focusable="false" aria-hidden="true">
         <defs>
           {/* Static turbulence displacement gives clouds and fog soft, irregular edges */}
@@ -776,6 +835,9 @@ function HeroSection({ projectsHref = '#projects' }: HeroSectionProps) {
       <div className="hero__mist" aria-hidden="true" />
       <div className="hero__valley" aria-hidden="true" />
 
+      <TextFog layer="behind" />
+{/* 5-6. Tree ... */}
+
       {/* 5-6. Tree: trunk stays still, outer foliage groups sway independently */}
       <div className="hero__parallax hero__parallax--tree" aria-hidden="true">
         <div className="hero__tree">
@@ -800,14 +862,14 @@ function HeroSection({ projectsHref = '#projects' }: HeroSectionProps) {
       </div>
 
       {/* 8. Rock beside the backpack */}
-<div className="hero__parallax hero__parallax--rock" aria-hidden="true">
-  <img
-    className="hero__img hero__rock"
-    src={rock}
-    alt=""
-    decoding="async"
-  />
-</div>
+      <div className="hero__parallax hero__parallax--rock" aria-hidden="true">
+        <img
+          className="hero__img hero__rock"
+          src={rock}
+          alt=""
+          decoding="async"
+        />
+      </div>
 
       {/* 8. Backpack */}
       <div className="hero__parallax hero__parallax--backpack" aria-hidden="true">
@@ -860,6 +922,8 @@ function HeroSection({ projectsHref = '#projects' }: HeroSectionProps) {
         ))}
       </div>
 
+      
+<TextFog layer="text" />
       {/* Night sky: darkening veil + stars + fireflies (cross-fades with theme) */}
       <NightSky />
 
@@ -870,18 +934,36 @@ function HeroSection({ projectsHref = '#projects' }: HeroSectionProps) {
 
       {/* 12. Content (site navigation lives in Header.tsx) */}
       <div className="hero__content">
-        <p className="hero__eyebrow">Portfolio</p>
-        <h1 className="hero__title">
-          <span>Yatin</span> <span>Anchan</span>
-        </h1>
-        <p className="hero__role">Jr Full Stack Developer</p>
-        <p className="hero__description">
-          Building meaningful software at the intersection of technology, people and real-world impact.
+        <p className="hero__eyebrow">
+          <span>Portfolio</span>
+          <div className='site-header__logo'>
+          <svg viewBox="0 0 48 32" aria-hidden="true">
+          <path
+            d="M2 30 17 6l8 12 5-7 16 19Z"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.4"
+            strokeLinejoin="round"
+          />
+          <path
+            d="m13 14 4-6 4 6-4-2Zm19 3 3-4 4 6-4-2Z"
+            fill="currentColor"
+          />
+        </svg></div>
         </p>
-        <a className="hero__cta" href={projectsHref} onClick={(event) => goToAnchor(event, projectsHref)}>
-          <span>Explore my work</span>
-          <span className="hero__cta-arrow" aria-hidden="true">→</span>
-        </a>
+
+        <h1 className="hero__title">
+          <span className="hero__title-first">Yatin</span>
+          <span className="hero__title-last">Anchan</span>
+        </h1>
+
+        {/* The only dynamic text in the hero: fetched from the backend */}
+        <p className="hero__role">{jobTitle}</p>
+
+        <p className="hero__description">
+          Building meaningful software at the intersection of technology, people and real-world
+          impact.
+        </p>
       </div>
 
       <aside className="hero__expedition" aria-hidden="true">

@@ -1,11 +1,13 @@
 import { db, profiles } from '@yatin-portfolio/database';
-import { normalizeProfileExperience } from '../lib/profile-values.js';
-
-export async function findProfile() {
+export async function findPublicProfile() {
   const [profile] = await db
-    .select()
+    .select({
+      fullName: profiles.fullName,
+      professionalTitle: profiles.professionalTitle,
+      shortBio: profiles.shortBio,
+    })
     .from(profiles)
     .limit(1);
 
-  return profile ? normalizeProfileExperience(profile) : null;
+  return profile ?? null;
 }
