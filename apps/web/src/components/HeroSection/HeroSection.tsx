@@ -9,6 +9,7 @@ import nightAmbience from '../../assets/audio/mountain-night-ambience.mp3';
 import windAmbience from '../../assets/audio/freesound_community-lonely-winter-breeze-36867.mp3';
 import flagAmbience from '../../assets/audio/freesound_community-cloth-flapping-on-a-clothesline-gently-6148.mp3';
 import TextFog from '../elements/TextFog';
+import { startFlame } from '../../lib/flame';
 
 import treeBranch from '../../assets/tree-branch.png';
 import cairnWithBanner from '../../assets/cairn-with-banner.png';
@@ -20,7 +21,10 @@ import summitFlag from '../../assets/summit-flag.png';
 import prayerFlags from '../../assets/prayer-flags.png';
 import wildflowerGrass from '../../assets/wildflower-grass.png';
 import leafImage from '../../assets/leaf.png';
+import fieldNotebook from '../../assets/Vintage Leather Field Notebook.png';
 import fg2 from '../../assets/Rocky Meadow Foreground with Wildflowers.png';
+import lanternDay from '../../assets/Vintage Lantern Three-Quarter View.png';
+import lanternNight from '../../assets/Rustic Lantern with Warm Flame.png';
 
 const EXPEDITION_STAGES = 6;
 const FLAG_STRIPS = 12;
@@ -593,6 +597,12 @@ track.audio.load();
   }, []);
 }
 
+useEffect(() => {
+  const root = rootRef.current;
+  if (!root) return;
+  return startFlame(root);
+}, []);
+
 interface FabricProps {
   src: string;
   count: number;
@@ -913,6 +923,27 @@ function HeroSection() {
       {/* 11. Rocky foreground */}
       <div className="hero__parallax hero__parallax--foreground" aria-hidden="true">
         <img className="hero__img hero__foreground" src={foreground} alt="" decoding="async" />
+      </div>
+
+      {/* Expedition lantern: day/night images cross-fade; glow + pool are the
+          night-time light cast (CSS cross-fades them in via data-theme="dark"). */}
+      <div className="hero__lantern" aria-hidden="true">
+        <img
+          className="hero__lantern-day"
+          src={lanternDay}
+          alt=""
+        />
+        <img
+          className="hero__lantern-night"
+          src={lanternNight}
+          alt=""
+        />
+        <div className="hero__lantern-glow" />
+        <div className="hero__lantern-pool" />
+      </div>
+
+      <div className="hero__notebook" aria-hidden="true">
+        <img src={fieldNotebook} alt="" />
       </div>
 
       {/* 12. Content (site navigation lives in Header.tsx) */}

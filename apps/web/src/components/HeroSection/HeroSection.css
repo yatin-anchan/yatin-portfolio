@@ -321,6 +321,317 @@
     radial-gradient(ellipse 26% 34% at 68% 42%, rgba(255, 236, 214, 0.07), transparent 100%);
 }
 
+/* ==========================================================================
+   NOTEBOOK — grounded with a tilt + tighter contact shadow instead of a
+   wide, flat blur that read as "floating cutout."
+   ========================================================================== */
+
+.hero__notebook {
+  position: absolute;
+  z-index: 12;
+  right: 21%;
+  bottom: 5.8%;
+  width: clamp(140px, 9vw, 185px);
+  pointer-events: none;
+  isolation: isolate;
+  transform: rotate(-9deg);
+  transform-origin: 50% 85%;
+}
+
+/* Shadow cast onto the ground */
+.hero__notebook::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 8%;
+  right: 4%;
+  bottom: 0%;
+  height: 20%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(20, 15, 8, 0.58) 0%, rgba(20, 15, 8, 0.3) 55%, transparent 80%);
+  filter: blur(6px);
+  transform: scaleY(0.48) rotate(-4deg);
+}
+
+.hero__notebook img {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 4px 3px rgba(22, 18, 12, 0.32));
+}
+
+/* ==========================================================================
+   LANTERN — angled to match the rock, grounded with a proper contact
+   shadow, color-matched to the scene's haze, and lit at night with a
+   flickering glow + a soft light pool cast on the rock beneath it.
+   ========================================================================== */
+
+.hero__lantern {
+  position: absolute;
+  z-index: 12;
+  right: 16.2%;
+  bottom: 19%;
+  width: clamp(70px, 7.4vw, 108px);
+  pointer-events: none;
+  isolation: isolate;
+  transform: rotate(-4.5deg);
+  transform-origin: 50% 100%;
+}
+
+/* Contact shadow pinned to the rock */
+.hero__lantern::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 6%;
+  right: 2%;
+  bottom: -3%;
+  height: 20%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(15, 12, 8, 0.6) 0%, rgba(15, 12, 8, 0.28) 55%, transparent 78%);
+  filter: blur(5px);
+  transform: scaleY(0.48) rotate(-2deg);
+}
+
+.hero__lantern img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 3px 4px rgba(20, 15, 10, 0.35)) saturate(0.86) brightness(0.95) contrast(1.02);
+  transition: opacity 1.6s ease, filter 1.6s ease;
+}
+
+.hero__lantern-night {
+  position: absolute !important;
+  inset: 0;
+  opacity: 0;
+}
+
+/* Day: unlit lantern */
+:root:not([data-theme='dark']) .hero__lantern-day {
+  opacity: 1;
+}
+
+:root:not([data-theme='dark']) .hero__lantern-night {
+  opacity: 0;
+}
+
+/* Night: illuminated lantern */
+:root[data-theme='dark'] .hero__lantern-day {
+  opacity: 0;
+}
+
+:root[data-theme='dark'] .hero__lantern-night {
+  opacity: 1;
+}
+
+/* Lift the lit lantern above the night veil (z 14) so it isn't multiplied to mud */
+:root[data-theme='dark'] .hero__lantern {
+  z-index: 16;
+}
+
+/* Lit glass should read brighter than the daytime-matched filter */
+:root[data-theme='dark'] .hero__lantern-night {
+  filter: drop-shadow(0 3px 4px rgba(20, 15, 10, 0.35)) saturate(1.15) brightness(1.3) contrast(1.05);
+}
+
+/* ---- Main glow: eased, inverse-square-style falloff, hot core -> amber -> ember ---- */
+.hero__lantern-glow {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 52%;                       /* nudge to sit on the flame/glass, not the lantern's geometric center */
+  width: 420%;
+  height: 420%;
+  translate: -50% -50%;
+  scale: 1;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle closest-side,
+    rgba(255, 244, 210, 0.95)  0%,
+    rgba(255, 226, 150, 0.80)  3%,
+    rgba(255, 196, 100, 0.55)  7%,
+    rgba(255, 165, 65, 0.34)  13%,
+    rgba(245, 130, 40, 0.20)  21%,
+    rgba(220, 100, 28, 0.11)  31%,
+    rgba(180, 72, 20, 0.055)  43%,
+    rgba(140, 50, 15, 0.02)   58%,
+    rgba(120, 40, 12, 0)      80%);
+  filter: blur(1.5px);
+  transition: opacity 1.8s ease;
+}
+
+/* Wide, faint atmospheric bloom (light scattering in the night haze) */
+.hero__lantern-glow::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 200%;
+  height: 200%;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(circle closest-side,
+    rgba(255, 170, 80, 0.16) 0%,
+    rgba(255, 140, 55, 0.08) 30%,
+    rgba(210, 95, 30, 0.03)  60%,
+    transparent 100%);
+  filter: blur(22px);
+}
+
+/* Tight, hot core that looks like light coming through the glass */
+.hero__lantern-glow::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 26%;
+  height: 34%;
+  translate: -50% -50%;
+  border-radius: 40%;
+  background: radial-gradient(ellipse closest-side,
+    rgba(255, 252, 232, 0.95) 0%,
+    rgba(255, 232, 160, 0.7) 40%,
+    rgba(255, 190, 90, 0.25) 75%,
+    transparent 100%);
+  filter: blur(5px);
+}
+
+/* ---- Light spilled on the rock: flattened ellipse, brighter close to the lantern ---- */
+.hero__lantern-pool {
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  bottom: -8%;
+  width: 380%;
+  height: 90%;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(ellipse closest-side,
+    rgba(255, 190, 100, 0.55) 0%,
+    rgba(255, 160, 75, 0.30) 25%,
+    rgba(230, 120, 45, 0.13) 55%,
+    rgba(180, 80, 25, 0.04) 80%,
+    transparent 100%);
+  filter: blur(8px);
+  transition: opacity 1.8s ease;
+}
+
+:root[data-theme='dark'] .hero__lantern-glow,
+:root[data-theme='dark'] .hero__lantern-pool {
+  opacity: 1;
+}
+
+/* Candle flame flicker: irregular, small intensity + size changes (not a metronome) */
+:root[data-theme='dark'] .hero__lantern-glow {
+  animation: hero-lantern-flicker 4.3s linear infinite;
+}
+:root[data-theme='dark'] .hero__lantern-pool {
+  animation: hero-lantern-flicker-pool 4.3s linear infinite;
+}
+
+@keyframes hero-lantern-flicker {
+  0%   { opacity: 1;    scale: 1; }
+  7%   { opacity: 0.93; scale: 0.985; }
+  13%  { opacity: 1;    scale: 1.01; }
+  29%  { opacity: 0.9;  scale: 0.99; }
+  34%  { opacity: 0.97; scale: 1.005; }
+  51%  { opacity: 1;    scale: 1.015; }
+  63%  { opacity: 0.88; scale: 0.98; }
+  70%  { opacity: 0.96; scale: 1; }
+  86%  { opacity: 0.92; scale: 0.995; }
+  100% { opacity: 1;    scale: 1; }
+}
+
+@keyframes hero-lantern-flicker-pool {
+  0%, 100% { opacity: 1; }
+  13%  { opacity: 0.95; }
+  29%  { opacity: 0.88; }
+  51%  { opacity: 1; }
+  63%  { opacity: 0.86; }
+  86%  { opacity: 0.93; }
+}
+
+
+/* ==========================================================================
+   LANTERN LIGHT THROW — driven by --flame (set every frame by lib/flame.ts)
+   ========================================================================== */
+
+.hero::after {
+  --lx: 80%;
+  --ly: 72%;
+  --rx: 140%;
+  --ry: 46%;
+
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 14;
+  pointer-events: none;
+  opacity: 0;
+  mix-blend-mode: screen;
+  transform-origin: var(--lx) var(--ly);
+  /* keep the light on the ground, out of the sky/mountains */
+  -webkit-mask-image: linear-gradient(180deg, transparent 36%, #000 60%);
+  mask-image: linear-gradient(180deg, transparent 36%, #000 60%);
+  background:
+    radial-gradient(ellipse calc(var(--rx) * 0.8) calc(var(--ry) * 0.42) at var(--lx) calc(var(--ly) + 11%),
+      rgba(255, 178, 92, 0.34) 0%,
+      rgba(255, 150, 70, 0.22) 16%,
+      rgba(236, 118, 48, 0.12) 36%,
+      rgba(200, 86, 30, 0.05) 62%,
+      rgba(170, 66, 22, 0) 100%),
+    radial-gradient(ellipse var(--rx) var(--ry) at var(--lx) var(--ly),
+      rgba(255, 190, 105, 0.34) 0%,
+      rgba(255, 160, 78, 0.22) 6%,
+      rgba(245, 130, 55, 0.15) 14%,
+      rgba(225, 106, 42, 0.11) 28%,
+      rgba(200, 86, 32, 0.085) 45%,
+      rgba(175, 68, 26, 0.06) 65%,
+      rgba(150, 52, 20, 0.03) 85%,
+      rgba(130, 44, 18, 0) 100%);
+  transition: opacity 1.8s ease;
+}
+
+:root[data-theme='dark'] .hero::after {
+  opacity: 1;
+  filter: opacity(var(--flame, 1));
+  scale: calc(0.97 + var(--flame, 1) * 0.04);
+}
+
+/* Lantern body + glow + pool all follow the same flame value */
+:root[data-theme='dark'] .hero__lantern-night {
+  transition: opacity 1.6s ease;   /* no filter transition, or it smears the flicker */
+  filter: drop-shadow(0 3px 4px rgba(20, 15, 10, 0.35)) saturate(1.15)
+          brightness(calc(1 + var(--flame, 1) * 0.4)) contrast(1.05);
+}
+
+:root[data-theme='dark'] .hero__lantern-glow {
+  opacity: 1;
+  filter: blur(1.5px) opacity(var(--flame, 1));
+  scale: calc(0.94 + var(--flame, 1) * 0.08);
+}
+
+:root[data-theme='dark'] .hero__lantern-pool {
+  opacity: 1;
+  filter: blur(8px) opacity(var(--flame, 1));
+}
+
+/* Book and bag catch the flicker too */
+:root[data-theme='dark'] .hero__notebook img {
+  filter: brightness(calc(1.7 + var(--flame, 1) * 0.9)) saturate(1.1) sepia(0.2)
+          drop-shadow(0 4px 3px rgba(22, 18, 12, 0.32));
+}
+
+@media (max-width: 720px), (max-aspect-ratio: 1/1) {
+  .hero::after { --lx: 81%; --ly: 85%; --rx: 190%; --ry: 40%; }
+}
+
 /* Dust + small stars: one 1px element each, every star is a static box-shadow */
 .hero__stars-layer {
   position: absolute;
@@ -678,7 +989,10 @@
   height: auto;
 }
 
-/* ---------- 8. Backpack (sits above the foreground so its base rests on the rock) ---------- */
+/* ==========================================================================
+   BACKPACK — scaled up to carry weight next to the boulders, with a slight
+   lean so it doesn't read as perfectly placed.
+   ========================================================================== */
 
 .hero__parallax--backpack {
  
@@ -687,9 +1001,11 @@
 
 .hero__backpack {
   left: calc(var(--u) * 1.2);
-  bottom: calc(var(--u) * 16);
-  width: calc(var(--u) * 11);
+  bottom: calc(var(--u) * 15.5);
+  width: calc(var(--u) * 15.5);
   height: auto;
+  transform: rotate(-2deg);
+  transform-origin: 50% 100%;
 }
 
 /* ---------- 9. Cairn and summit flag ---------- */
@@ -1203,7 +1519,7 @@
   .hero__tree { left: -31vw; top: -6vw; width: 122vw; }
   .hero__garland { left: 4vw; top: 9vw; width: 40vw; }
 
-  .hero__backpack { left: 2vw; bottom: 24vw; width: 28vw; }
+  .hero__backpack { left: 2vw; bottom: 22vw; width: 38vw; }
 
   .hero__cairn { left: 62vw; bottom: 9vw; width: 30vw; }
 
@@ -1214,6 +1530,9 @@
   .hero__foreground { left: -30vw; width: 170vw; height: 57vw; }
 
   .hero__leaf { width: calc(var(--size) * 2.1vw); }
+
+  .hero__notebook { right: 17vw; bottom: 7vw; width: 20vw; }
+  .hero__lantern { right: 12vw; bottom: 17vw; width: 14vw; }
 
   .hero__content {
     left: clamp(1.25rem, 7vw, 4rem);
@@ -1256,6 +1575,12 @@
   /* Night sky stays, but settles: stars dimly lit, fireflies hidden */
   .hero__star { opacity: 0.55; }
   .hero__firefly { display: none; }
+
+  /* Lantern glow stays lit but stops flickering for a calm, still night */
+  .hero__lantern-glow,
+  .hero__lantern-pool {
+    animation: none !important;
+  }
 }
 
 @property --sky-0 { syntax: '<color>'; inherits: false; initial-value: #84a8c4; }

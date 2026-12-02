@@ -10,11 +10,11 @@ import type { CSSProperties } from 'react';
    ========================================================================== */
 
 /** How much fog there is (0 = none, 1 = lots): number and size of wisps. */
-export const FOG_DENSITY = 0.5;
+export const FOG_DENSITY = 0.6;
 
 /** How visible the fog is (0 = invisible, 1 = full strength). Independent of
  *  density. Lower it for a subtler look. */
-export const FOG_OPACITY = 0.45;
+export const FOG_OPACITY = 0.55;
 
 /** How strongly the shared wind pushes the fog sideways
  *  (0 = ignores wind, 1 = default, 2 = twice as far). */
