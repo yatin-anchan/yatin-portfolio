@@ -1,30 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
-import type { CSSProperties, MouseEvent, RefObject } from 'react';
-import { createLeafController } from '../lib/fallingLeaves';
-import { createWindSystem } from '../lib/windSystem';
-import { fetchPublicProfile } from '../lib/profileApi';
-import './css/HeroSection.css';
-import dayAmbience from '../assets/audio/mountain-day-ambience.mp3'
-import nightAmbience from '../assets/audio/mountain-night-ambience.mp3';
-import windAmbience from '../assets/audio/freesound_community-lonely-winter-breeze-36867.mp3';
-import flagAmbience from '../assets/audio/freesound_community-cloth-flapping-on-a-clothesline-gently-6148.mp3';
-import TextFog from './TextFog';
+import type { CSSProperties, RefObject } from 'react';
+import { createLeafController } from '../../lib/fallingLeaves';
+import { createWindSystem } from '../../lib/windSystem';
+import { fetchPublicProfile } from '../../lib/profileApi';
+import './HeroSection.css';
+import dayAmbience from '../../assets/audio/mountain-day-ambience.mp3'
+import nightAmbience from '../../assets/audio/mountain-night-ambience.mp3';
+import windAmbience from '../../assets/audio/freesound_community-lonely-winter-breeze-36867.mp3';
+import flagAmbience from '../../assets/audio/freesound_community-cloth-flapping-on-a-clothesline-gently-6148.mp3';
+import TextFog from '../elements/TextFog';
 
-import treeBranch from '../assets/tree-branch.png';
-import cairnWithBanner from '../assets/cairn-with-banner.png';
-import backpack from '../assets/backpack.png';
-import rock from '../assets/rockface.png';
-import foreground from '../assets/foreground.png';
-import mountains from '../assets/mountains.png';
-import summitFlag from '../assets/summit-flag.png';
-import prayerFlags from '../assets/prayer-flags.png';
-import wildflowerGrass from '../assets/wildflower-grass.png';
-import leafImage from '../assets/leaf.png';
-
-export interface HeroSectionProps {
-  /** Destination of the "Explore my work" button. */
-  projectsHref?: string;
-}
+import treeBranch from '../../assets/tree-branch.png';
+import cairnWithBanner from '../../assets/cairn-with-banner.png';
+import backpack from '../../assets/backpack.png';
+import rock from '../../assets/rockface.png';
+import foreground from '../../assets/foreground.png';
+import mountains from '../../assets/mountains.png';
+import summitFlag from '../../assets/summit-flag.png';
+import prayerFlags from '../../assets/prayer-flags.png';
+import wildflowerGrass from '../../assets/wildflower-grass.png';
+import leafImage from '../../assets/leaf.png';
+import fg2 from '../../assets/Rocky Meadow Foreground with Wildflowers.png';
 
 const EXPEDITION_STAGES = 6;
 const FLAG_STRIPS = 12;
@@ -597,19 +593,6 @@ track.audio.load();
   }, []);
 }
 
-
-/** Smooth-scrolls to an in-page anchor; does nothing if that section is not mounted yet. */
-function goToAnchor(event: MouseEvent<HTMLAnchorElement>, href: string) {
-  if (!href.startsWith('#')) return;
-  event.preventDefault();
-  const target = href.length > 1 ? document.getElementById(href.slice(1)) : null;
-  if (!target) return;
-  target.scrollIntoView({
-    behavior: prefersReducedMotion() ? 'auto' : 'smooth',
-    block: 'start',
-  });
-}
-
 interface FabricProps {
   src: string;
   count: number;
@@ -720,7 +703,7 @@ function NightSky() {
   );
 }
 
-function HeroSection({ projectsHref = '#projects' }: HeroSectionProps) {
+function HeroSection() {
   const rootRef = useRef<HTMLElement>(null);
   const [stage, setStage] = useState(0);
   const [jobTitle, setJobTitle] = useState('Web Developer');

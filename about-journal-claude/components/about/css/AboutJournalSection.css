@@ -1,0 +1,394 @@
+.about-journal {
+  position: relative;
+  min-height: 400svh;
+  background: #1b241d;
+  overflow: clip;
+}
+
+.about-journal__sticky,
+.journal-scene {
+  position: sticky;
+  top: 0;
+  width: 100%;
+  height: 100svh;
+  overflow: hidden;
+}
+
+.about-journal__state {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  display: grid;
+  place-content: center;
+  padding: 2rem;
+  color: #efe5cb;
+  text-align: center;
+  background:
+    radial-gradient(circle at 50% 75%, rgba(116, 107, 74, 0.34), transparent 38%),
+    linear-gradient(180deg, #0d1713, #4b5138);
+  font-family: 'Gill Sans', 'Trebuchet MS', sans-serif;
+}
+
+.journal-scene {
+  --camera: 0;
+  --open-progress: 0;
+  isolation: isolate;
+  background:
+    radial-gradient(circle at 50% 68%, rgba(235, 214, 167, 0.24), transparent 28%),
+    linear-gradient(180deg, #6d7d75 0%, #596655 30%, #30382b 100%);
+  perspective: 1400px;
+}
+
+.journal-scene__sky,
+.journal-scene__ground,
+.journal-scene__foreground {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.journal-scene__sky {
+  z-index: 1;
+  opacity: calc(1 - var(--camera));
+  background: linear-gradient(180deg, #9eb6c1, #d7d1bd 66%, #6f7f55);
+  transition: opacity 120ms linear;
+}
+
+.journal-scene__ground {
+  z-index: 2;
+  overflow: hidden;
+  transform:
+    perspective(900px)
+    rotateX(calc(38deg - var(--camera) * 24deg))
+    scale(calc(1.18 - var(--camera) * 0.12));
+  transform-origin: 50% 100%;
+  will-change: transform;
+}
+
+.journal-scene__ground img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 58%;
+  filter: sepia(0.12) saturate(0.78) brightness(0.76);
+  opacity: calc(0.25 + var(--camera) * 0.75);
+}
+
+.journal-scene__foreground {
+  z-index: 3;
+  opacity: calc(var(--camera));
+  transform: translateY(calc((1 - var(--camera)) * 12%));
+}
+
+.journal-scene__foreground img {
+  position: absolute;
+  left: -2%;
+  bottom: -7%;
+  width: 104%;
+  height: 32%;
+  object-fit: cover;
+  object-position: center bottom;
+  filter: brightness(0.68) saturate(0.75);
+}
+
+.journal-scene__book-position {
+  position: absolute;
+  z-index: 10;
+  left: 50%;
+  bottom: clamp(7%, 9svh, 12%);
+  width: min(72vw, 980px);
+  aspect-ratio: 1.5 / 1;
+  transform:
+    translateX(-50%)
+    translateY(calc((1 - var(--open-progress)) * -2svh))
+    rotateX(calc(8deg - var(--open-progress) * 4deg));
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.journal-book {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  bottom: 0;
+  width: 66%;
+  height: 82%;
+  transform: translateX(-50%);
+  transform-style: preserve-3d;
+}
+
+.journal-book__closed,
+.journal-book__open {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
+  filter: drop-shadow(0 3.5svh 2svh rgba(12, 18, 13, 0.52));
+}
+
+.journal-book__closed {
+  opacity: calc(1 - var(--book-open));
+  transform:
+    scale(calc(1 - var(--book-open) * 0.08))
+    rotateY(calc(var(--book-open) * 52deg));
+  transform-origin: 50% 70%;
+  will-change: transform, opacity;
+}
+
+.journal-book__open {
+  opacity: calc(var(--book-open));
+  transform:
+    scale(calc(0.92 + var(--book-open) * 0.08))
+    perspective(900px)
+    rotateX(calc((1 - var(--book-open)) * 8deg));
+  transform-origin: 50% 72%;
+  will-change: transform, opacity;
+}
+
+.journal-hands {
+  position: absolute;
+  z-index: 8;
+  inset: 0;
+  pointer-events: none;
+}
+
+.journal-hands__right,
+.journal-hands__left {
+  position: absolute;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
+  filter: drop-shadow(0 1.5svh 1.2svh rgba(12, 18, 13, 0.38));
+  will-change: transform, opacity;
+}
+
+.journal-hands__right {
+  right: -13%;
+  bottom: -15%;
+  width: 44%;
+  height: 58%;
+  opacity: var(--right-hand);
+  transform:
+    translate3d(calc((1 - var(--right-hand)) * 18%), calc((1 - var(--right-hand)) * 12%), 0)
+    rotate(-7deg);
+  transform-origin: 100% 100%;
+}
+
+.journal-hands__left {
+  left: -16%;
+  bottom: -13%;
+  width: 43%;
+  height: 58%;
+  opacity: var(--left-hand);
+  transform:
+    translate3d(calc((1 - var(--left-hand)) * -24%), calc((1 - var(--left-hand)) * 10%), 0)
+    rotate(8deg);
+  transform-origin: 0 100%;
+}
+
+.journal-page-turn {
+  position: absolute;
+  z-index: 7;
+  left: 50%;
+  bottom: 15%;
+  width: 48%;
+  height: 58%;
+  transform: translateX(-50%);
+  transform-style: preserve-3d;
+  perspective: 900px;
+  color: #322719;
+}
+
+.journal-page-turn__incoming,
+.journal-page-turn__outgoing {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 0.3rem 0.8rem 0.8rem 0.3rem;
+  background:
+    linear-gradient(90deg, rgba(109, 74, 38, 0.08), transparent 12%),
+    radial-gradient(circle at 70% 20%, rgba(255, 255, 255, 0.38), transparent 28%),
+    #e8dab7;
+  box-shadow:
+    inset 0 0 2rem rgba(116, 85, 48, 0.12),
+    0 0.5rem 1.4rem rgba(35, 28, 17, 0.28);
+}
+
+.journal-page-turn__incoming {
+  transform: translateZ(-2px);
+  opacity: 0.62;
+}
+
+.journal-page-turn__outgoing {
+  transform:
+    rotateY(calc(var(--page-turn) * -168deg))
+    translateZ(2px);
+  transform-origin: 0 50%;
+  opacity: calc(1 - var(--page-turn) * 0.48);
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+}
+
+.journal-page__content {
+  height: 100%;
+  overflow: hidden;
+  padding: clamp(1rem, 2.2vw, 2.2rem) clamp(1rem, 2.5vw, 2.5rem);
+  font-family: 'Gill Sans', 'Trebuchet MS', sans-serif;
+  font-size: clamp(0.66rem, 1.15vw, 1.05rem);
+  line-height: 1.42;
+}
+
+.journal-page__heading {
+  margin: 0 0 0.55em;
+  color: #4f3821;
+  font-family: 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+  line-height: 1.05;
+}
+
+.journal-page__heading:not(:first-child) {
+  margin-top: 0.8em;
+}
+
+.journal-page__paragraph {
+  margin: 0 0 0.62em;
+}
+
+.journal-page__list {
+  margin: 0.25em 0;
+  padding-left: 1.25em;
+}
+
+.journal-page__list li {
+  margin-bottom: 0.35em;
+}
+
+.journal-page__code {
+  max-height: 82%;
+  overflow: hidden;
+  margin: 0.4em 0;
+  padding: 0.7em;
+  border-left: 2px solid rgba(91, 61, 35, 0.38);
+  background: rgba(82, 64, 42, 0.08);
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 0.78em;
+}
+
+.journal-page__image {
+  height: 38%;
+  margin: 0.4em 0;
+  overflow: hidden;
+}
+
+.journal-page__image img {
+  width: 100%;
+  height: calc(100% - 1.2rem);
+  object-fit: cover;
+}
+
+.journal-page__image figcaption {
+  font-size: 0.72em;
+  font-style: italic;
+  text-align: center;
+}
+
+.journal-page-turn--reduced {
+  height: 68%;
+  bottom: 11%;
+  overflow: hidden;
+}
+
+.journal-page-turn__controls {
+  position: absolute;
+  z-index: 20;
+  left: 50%;
+  bottom: -2.4rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  transform: translateX(-50%);
+  color: #efe5cb;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.journal-page-turn__controls button {
+  border: 1px solid rgba(239, 229, 203, 0.5);
+  border-radius: 999px;
+  padding: 0.4rem 0.65rem;
+  color: inherit;
+  background: rgba(20, 28, 23, 0.72);
+  cursor: pointer;
+}
+
+.journal-page-turn__controls button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.journal-scene--reduced .journal-scene__book-position {
+  transform: translateX(-50%);
+}
+
+.journal-scene--reduced .journal-hands__left {
+  opacity: 0.75;
+  transform: rotate(8deg);
+}
+
+.journal-scene--reduced .journal-hands__right {
+  opacity: 1;
+  transform: rotate(-7deg);
+}
+
+.journal-scene--reduced .journal-book__closed {
+  opacity: 0;
+}
+
+.journal-scene--reduced .journal-book__open {
+  opacity: 1;
+  transform: scale(1);
+}
+
+@media (max-width: 720px), (max-aspect-ratio: 1 / 1) {
+  .journal-scene__book-position {
+    bottom: 8%;
+    width: min(94vw, 620px);
+  }
+
+  .journal-book {
+    width: 78%;
+  }
+
+  .journal-page-turn {
+    bottom: 17%;
+    width: 55%;
+    height: 54%;
+  }
+
+  .journal-hands__right {
+    right: -8%;
+    width: 42%;
+  }
+
+  .journal-hands__left {
+    left: -10%;
+    width: 42%;
+  }
+
+  .journal-page__content {
+    padding: 0.75rem;
+    font-size: clamp(0.52rem, 2.1vw, 0.82rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .journal-scene *,
+  .journal-scene *::before,
+  .journal-scene *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

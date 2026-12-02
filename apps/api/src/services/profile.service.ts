@@ -5,6 +5,7 @@ export async function findPublicProfile() {
       fullName: profiles.fullName,
       professionalTitle: profiles.professionalTitle,
       shortBio: profiles.shortBio,
+      aboutContent: profiles.aboutContent,
     })
     .from(profiles)
     .limit(1);

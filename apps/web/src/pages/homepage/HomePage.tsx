@@ -1,5 +1,5 @@
-import Header from '../../components/Header';
-import HeroSection from '../../components/HeroSection';
+import Header from '../../components/common/Header.tsx';
+import HeroSection from '../../components/HeroSection/HeroSection.tsx';
 
 export default function HomePage() {
   return (

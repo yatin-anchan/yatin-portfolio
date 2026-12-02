@@ -1,6 +1,6 @@
 
 import { useEffect, useState } from 'react';
-import './css/Header.css';
+import './Header.css';
 
 type Theme = 'light' | 'dark';
 
