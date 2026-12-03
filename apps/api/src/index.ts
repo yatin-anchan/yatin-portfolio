@@ -1,4 +1,5 @@
 
+import { existsSync } from 'node:fs';
 import { loadEnvFile } from 'node:process';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -6,8 +7,12 @@ import { fileURLToPath } from 'node:url';
 const currentDirectory = dirname(fileURLToPath(import.meta.url));
 const rootEnvPath = resolve(currentDirectory, '../../../.env');
 
-loadEnvFile(rootEnvPath);
+// Load local environment variables only when the file exists.
+if (existsSync(rootEnvPath)) {
+  loadEnvFile(rootEnvPath);
+}
 
+// Import application modules after environment initialization.
 const { env } = await import('./config/env.js');
 const { default: app } = await import('./app.js');
 const { pool } = await import('@yatin-portfolio/database');
