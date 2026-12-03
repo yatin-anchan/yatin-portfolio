@@ -597,11 +597,7 @@ track.audio.load();
   }, []);
 }
 
-useEffect(() => {
-  const root = rootRef.current;
-  if (!root) return;
-  return startFlame(root);
-}, []);
+
 
 interface FabricProps {
   src: string;
@@ -713,6 +709,40 @@ function NightSky() {
   );
 }
 
+const isDarkTheme = () =>
+  document.documentElement.getAttribute('data-theme') === 'dark';
+
+/** Lantern defaults to the theme (lit at night) but can be toggled by the visitor.
+ *  Any theme change re-syncs it to the theme. */
+function useLantern() {
+  const [lit, setLit] = useState(isDarkTheme);
+
+  useEffect(() => {
+    let dark = isDarkTheme();
+    const observer = new MutationObserver(() => {
+      const next = isDarkTheme();
+      if (next === dark) return;
+      dark = next;
+      setLit(next);
+    });
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    });
+    return () => observer.disconnect();
+  }, []);
+
+  return [lit, () => setLit((value) => !value)] as const;
+}
+
+function BounceArrow({ className = '' }: { className?: string }) {
+  return (
+    <svg className={`hero__arrow ${className}`} viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M3 6h18L12 19Z" />
+    </svg>
+  );
+}
+
 function HeroSection() {
   const rootRef = useRef<HTMLElement>(null);
   const [stage, setStage] = useState(0);
@@ -721,6 +751,15 @@ function HeroSection() {
   useScrollProgress(rootRef, setStage);
   useWindEnvironment(rootRef);
   useAmbientAudio();
+
+  const [lanternLit, toggleLantern] = useLantern();
+
+  const [notebookOpened, setNotebookOpened] = useState(false);
+
+  const openNotebook = () => {
+  setNotebookOpened(true); // hides the "click to open" prompt
+  document.getElementById('about')?.scrollIntoView({ behavior: 'smooth' });
+};
 
   useEffect(() => {
     const controller = new AbortController();
@@ -740,11 +779,12 @@ function HeroSection() {
 
   return (
     <section
-      id="home"
-      className="hero"
-      ref={rootRef}
-      aria-label="Introduction"
-    >
+  id="home"
+  className="hero"
+  ref={rootRef}
+  aria-label="Introduction"
+  data-lantern={lanternLit ? 'on' : 'off'}
+>
       <svg className="hero__defs" width="0" height="0" focusable="false" aria-hidden="true">
         <defs>
           {/* Static turbulence displacement gives clouds and fog soft, irregular edges */}
@@ -766,7 +806,7 @@ function HeroSection() {
         </defs>
       </svg>
 
-      {/* 1-2. Sunrise sky, sun, light rays, back clouds */}
+            {/* 1-2. Sunrise sky, sun, light rays, back clouds */}
       <div className="hero__sky" aria-hidden="true" />
       <div className="hero__parallax hero__parallax--sun" aria-hidden="true">
         <div className="hero__sunglow" />
@@ -779,10 +819,9 @@ function HeroSection() {
         ))}
       </div>
 
-      {/* 3. Mountains in three atmospheric depths, interleaved with fog and birds */}
+      {/* 3. Mountains, fog and birds */}
       <MountainLayer layer="far" />
 
-      {/* Birds begin behind the high fog and approach the viewer (dark mode: none) */}
       <div className="hero__birds" aria-hidden="true">
         {BIRDS.map((bird, index) => (
           <span
@@ -817,7 +856,6 @@ function HeroSection() {
       <MountainLayer layer="near" />
       <FogBank depth="low" />
 
-      {/* Front clouds pass over the range */}
       <div className="hero__clouds hero__clouds--front" aria-hidden="true">
         {FRONT_CLOUDS.map((cloud) => (
           <span key={cloud} className={`hero__cloud hero__cloud--${cloud}`} />
@@ -829,9 +867,8 @@ function HeroSection() {
       <div className="hero__valley" aria-hidden="true" />
 
       <TextFog layer="behind" />
-{/* 5-6. Tree ... */}
 
-      {/* 5-6. Tree: trunk stays still, outer foliage groups sway independently */}
+      {/* 5-6. Tree */}
       <div className="hero__parallax hero__parallax--tree" aria-hidden="true">
         <div className="hero__tree">
           {TREE_SEGMENTS.map((segment) => (
@@ -854,22 +891,15 @@ function HeroSection() {
         </div>
       </div>
 
-      {/* 8. Rock beside the backpack */}
+      {/* 8. Rock + backpack */}
       <div className="hero__parallax hero__parallax--rock" aria-hidden="true">
-        <img
-          className="hero__img hero__rock"
-          src={rock}
-          alt=""
-          decoding="async"
-        />
+        <img className="hero__img hero__rock" src={rock} alt="" decoding="async" />
       </div>
-
-      {/* 8. Backpack */}
       <div className="hero__parallax hero__parallax--backpack" aria-hidden="true">
         <img className="hero__img hero__backpack" src={backpack} alt="" decoding="async" />
       </div>
 
-      {/* 9. Cairn (static) + summit flag (animated separately) */}
+      {/* 9. Cairn + summit flag */}
       <div className="hero__parallax hero__parallax--cairn" aria-hidden="true">
         <div className="hero__cairn">
           <img className="hero__img hero__cairn-stones" src={cairnWithBanner} alt="" decoding="async" />
@@ -881,11 +911,7 @@ function HeroSection() {
 
       {/* 10. Grass and wildflowers */}
       {(['a', 'b'] as const).map((clump) => (
-        <div
-          key={clump}
-          className={`hero__parallax hero__parallax--grass-${clump}`}
-          aria-hidden="true"
-        >
+        <div key={clump} className={`hero__parallax hero__parallax--grass-${clump}`} aria-hidden="true">
           <div className={`hero__grass hero__grass--${clump}`}>
             {GRASS_SEGMENTS.map((segment) => (
               <img
@@ -900,7 +926,7 @@ function HeroSection() {
         </div>
       ))}
 
-      {/* Falling leaves: positioned by the leaf controller, pushed by the shared wind */}
+      {/* Falling leaves */}
       <div className="hero__leaves" aria-hidden="true">
         {LEAF_SIZES.map((size, index) => (
           <img
@@ -915,9 +941,7 @@ function HeroSection() {
         ))}
       </div>
 
-      
-<TextFog layer="text" />
-      {/* Night sky: darkening veil + stars + fireflies (cross-fades with theme) */}
+      <TextFog layer="text" />
       <NightSky />
 
       {/* 11. Rocky foreground */}
@@ -925,45 +949,60 @@ function HeroSection() {
         <img className="hero__img hero__foreground" src={foreground} alt="" decoding="async" />
       </div>
 
-      {/* Expedition lantern: day/night images cross-fade; glow + pool are the
-          night-time light cast (CSS cross-fades them in via data-theme="dark"). */}
-      <div className="hero__lantern" aria-hidden="true">
-        <img
-          className="hero__lantern-day"
-          src={lanternDay}
-          alt=""
-        />
-        <img
-          className="hero__lantern-night"
-          src={lanternNight}
-          alt=""
-        />
+      {/* Lantern */}
+      <button
+        type="button"
+        className="hero__lantern"
+        onClick={toggleLantern}
+        aria-label={lanternLit ? 'Turn the lantern off' : 'Turn the lantern on'}
+      >
+        <img className="hero__lantern-day" src={lanternDay} alt="" draggable={false} />
+        <img className="hero__lantern-night" src={lanternNight} alt="" draggable={false} />
         <div className="hero__lantern-glow" />
         <div className="hero__lantern-pool" />
-      </div>
+        <span className="hero__tip" aria-hidden="true">
+          {lanternLit ? 'Blow out the lantern' : 'Light the lantern'}
+        </span>
+        <BounceArrow className="hero__arrow--lantern" />
+      </button>
 
-      <div className="hero__notebook" aria-hidden="true">
-        <img src={fieldNotebook} alt="" />
-      </div>
+      {/* Notebook */}
+      <button
+  type="button"
+  className="hero__notebook"
+  onClick={openNotebook}
+  aria-label="Open the field notebook"
+>
+  <img src={fieldNotebook} alt="" draggable={false} />
+</button>
 
-      {/* 12. Content (site navigation lives in Header.tsx) */}
+<div
+  className={`hero__notebook-prompt${notebookOpened ? ' is-hidden' : ''}`}
+  aria-hidden="true"
+>
+  <span className="hero__notebook-prompt-pill">
+    <span className="hero__notebook-prompt-dot" />
+    Click to open the notebook
+  </span>
+  <BounceArrow className="hero__arrow--notebook" />
+</div>
+
+      {/* 12. Content */}
       <div className="hero__content">
         <p className="hero__eyebrow">
           <span>Portfolio</span>
-          <div className='site-header__logo'>
-          <svg viewBox="0 0 48 32" aria-hidden="true">
-          <path
-            d="M2 30 17 6l8 12 5-7 16 19Z"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.4"
-            strokeLinejoin="round"
-          />
-          <path
-            d="m13 14 4-6 4 6-4-2Zm19 3 3-4 4 6-4-2Z"
-            fill="currentColor"
-          />
-        </svg></div>
+          <div className="site-header__logo">
+            <svg viewBox="0 0 48 32" aria-hidden="true">
+              <path
+                d="M2 30 17 6l8 12 5-7 16 19Z"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                strokeLinejoin="round"
+              />
+              <path d="m13 14 4-6 4 6-4-2Zm19 3 3-4 4 6-4-2Z" fill="currentColor" />
+            </svg>
+          </div>
         </p>
 
         <h1 className="hero__title">
@@ -971,7 +1010,6 @@ function HeroSection() {
           <span className="hero__title-last">Anchan</span>
         </h1>
 
-        {/* The only dynamic text in the hero: fetched from the backend */}
         <p className="hero__role">{jobTitle}</p>
 
         <p className="hero__description">

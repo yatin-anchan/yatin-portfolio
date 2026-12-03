@@ -274,3 +274,17 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+
+.site-header__logo {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  color: #fff;               /* was: inherit */
+  text-decoration: none;
+  transition: transform 250ms ease;
+}
+
+.site-header .site-header__logo {
+  color: #fff;
+}

@@ -8,20 +8,19 @@ export function startFlame(hero: HTMLElement): () => void {
   let last = -1;
 
   const tick = (t: number) => {
-    const dark = document.documentElement.dataset.theme === 'dark';
+    const lit = hero.dataset.lantern === 'on';
 
-    if (dark) {
+    if (lit) {
       if (t > next) {
-        target = 0.5 + Math.random() * 0.5;       // 0.5–1.0
-        if (Math.random() < 0.1) target = 0.35;   // occasional deep gutter
-        next = t + 40 + Math.random() * 140;      // irregular 40–180 ms steps
+        target = 0.5 + Math.random() * 0.5;
+        if (Math.random() < 0.1) target = 0.35;
+        next = t + 40 + Math.random() * 140;
       }
-      v += (target - v) * 0.25;
     } else {
-      v = 1;
+      target = 1;
     }
+    v += (target - v) * 0.25;
 
-    // skip writes that wouldn't be visible (saves style recalcs)
     if (Math.abs(v - last) > 0.004) {
       hero.style.setProperty('--flame', v.toFixed(3));
       last = v;

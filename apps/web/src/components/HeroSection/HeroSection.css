@@ -15,6 +15,9 @@
   --wind-force: 0.34;
   --wind: 0.34;
 
+  --lit: 0;    /* 0 = lantern off, 1 = lit (animated) */
+  --dark: 0;   /* 0 = day, 1 = night (animated) */
+
   --sky-blue: #c3d1d8;
   --sky-cream: #efe6d2;
   --forest: #25382f;
@@ -35,7 +38,8 @@
   background: var(--sky-cream);
   color: var(--forest);
   font-family: var(--font-display);
-  transition: background-color 1.6s ease, color 1.6s ease;
+    transition: background-color 1.6s ease, color 1.6s ease,
+              --lit 2.8s ease-in-out, --dark 1.8s ease;
 }
 
 .hero *,
@@ -43,6 +47,8 @@
 .hero *::after {
   box-sizing: border-box;
 }
+
+.hero[data-lantern='on'] { --lit: 1; }
 
 /* ---------- Dark mode palette ----------
    The camera faces east, so in dark mode the sun has already set behind the
@@ -54,6 +60,7 @@
   --sky-blue: #060a1a;
   --sky-cream: #0a0e1f;
   --forest: #d8e4de;
+  --dark: 1;
 }
 
 /* ---------- Shared layer primitives ---------- */
@@ -328,7 +335,7 @@
 
 .hero__notebook {
   position: absolute;
-  z-index: 12;
+  z-index: 13;
   right: 21%;
   bottom: 5.8%;
   width: clamp(140px, 9vw, 185px);
@@ -363,21 +370,34 @@
 }
 
 /* ==========================================================================
-   LANTERN — angled to match the rock, grounded with a proper contact
-   shadow, color-matched to the scene's haze, and lit at night with a
-   flickering glow + a soft light pool cast on the rock beneath it.
+   LANTERN — clickable. --lit (0..1) is the lantern's own state, --dark (0..1)
+   is day/night; both animate, so every layer below simply reads them.
    ========================================================================== */
 
 .hero__lantern {
   position: absolute;
-  z-index: 12;
+  z-index: 12;                    /* always above the night veil; darkening is done per-image below */
   right: 16.2%;
   bottom: 19%;
   width: clamp(70px, 7.4vw, 108px);
-  pointer-events: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
   isolation: isolate;
   transform: rotate(-4.5deg);
   transform-origin: 50% 100%;
+}
+
+.hero__lantern:focus-visible {
+  outline: 2px solid rgba(255, 200, 130, 0.8);
+  outline-offset: 6px;
+  border-radius: 8px;
 }
 
 /* Contact shadow pinned to the rock */
@@ -399,108 +419,89 @@
   display: block;
   width: 100%;
   height: auto;
-  filter: drop-shadow(0 3px 4px rgba(20, 15, 10, 0.35)) saturate(0.86) brightness(0.95) contrast(1.02);
-  transition: opacity 1.6s ease, filter 1.6s ease;
+  user-select: none;
+  -webkit-user-drag: none;
 }
 
+/* Unlit lantern: stays opaque until the lit one is half faded in, then fades out.
+   At night it is dimmed by --dark (replaces the veil darkening it used to get). */
+.hero__lantern-day {
+  opacity: calc(2 - 2 * var(--lit));
+  filter: drop-shadow(0 3px 4px rgba(20, 15, 10, 0.35))
+          saturate(calc(0.86 - var(--dark) * 0.2))
+          brightness(calc(0.95 - var(--dark) * 0.6))
+          contrast(1.02);
+}
+
+/* Lit lantern fades in over it; brightness follows the flame */
 .hero__lantern-night {
   position: absolute !important;
   inset: 0;
-  opacity: 0;
+  opacity: var(--lit);
+  filter: drop-shadow(0 3px 4px rgba(20, 15, 10, 0.35))
+          saturate(1.15)
+          brightness(calc(0.9 + var(--flame, 1) * 0.4))
+          contrast(1.05);
 }
 
-/* Day: unlit lantern */
-:root:not([data-theme='dark']) .hero__lantern-day {
-  opacity: 1;
-}
-
-:root:not([data-theme='dark']) .hero__lantern-night {
-  opacity: 0;
-}
-
-/* Night: illuminated lantern */
-:root[data-theme='dark'] .hero__lantern-day {
-  opacity: 0;
-}
-
-:root[data-theme='dark'] .hero__lantern-night {
-  opacity: 1;
-}
-
-/* Lift the lit lantern above the night veil (z 14) so it isn't multiplied to mud */
-:root[data-theme='dark'] .hero__lantern {
-  z-index: 16;
-}
-
-/* Lit glass should read brighter than the daytime-matched filter */
-:root[data-theme='dark'] .hero__lantern-night {
-  filter: drop-shadow(0 3px 4px rgba(20, 15, 10, 0.35)) saturate(1.15) brightness(1.3) contrast(1.05);
-}
-
-/* ---- Main glow: eased, inverse-square-style falloff, hot core -> amber -> ember ---- */
+/* ---- Close glow: strong at night, only a whisper by day ---- */
 .hero__lantern-glow {
   position: absolute;
   z-index: 2;
   left: 50%;
-  top: 52%;                       /* nudge to sit on the flame/glass, not the lantern's geometric center */
-  width: 420%;
-  height: 420%;
+  top: 52%;
+  width: 180%;
+  height: 180%;
   translate: -50% -50%;
-  scale: 1;
+  scale: calc(0.94 + var(--flame, 1) * 0.08);
   border-radius: 50%;
   pointer-events: none;
-  opacity: 0;
+  opacity: calc(var(--lit) * (0.12 + 0.88 * var(--dark)));
   background: radial-gradient(circle closest-side,
-    rgba(255, 244, 210, 0.95)  0%,
-    rgba(255, 226, 150, 0.80)  3%,
-    rgba(255, 196, 100, 0.55)  7%,
-    rgba(255, 165, 65, 0.34)  13%,
-    rgba(245, 130, 40, 0.20)  21%,
-    rgba(220, 100, 28, 0.11)  31%,
-    rgba(180, 72, 20, 0.055)  43%,
-    rgba(140, 50, 15, 0.02)   58%,
-    rgba(120, 40, 12, 0)      80%);
-  filter: blur(1.5px);
-  transition: opacity 1.8s ease;
+    rgba(255, 244, 210, 0.38) 0%,
+    rgba(255, 226, 150, 0.26) 3%,
+    rgba(255, 196, 100, 0.15) 7%,
+    rgba(255, 165, 65, 0.08) 13%,
+    rgba(245, 130, 40, 0.04) 21%,
+    rgba(220, 100, 28, 0.015) 31%,
+    transparent 50%);
+  filter: blur(1.5px) opacity(var(--flame, 1));
 }
 
-/* Wide, faint atmospheric bloom (light scattering in the night haze) */
 .hero__lantern-glow::before {
   content: "";
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 200%;
-  height: 200%;
+  width: 120%;
+  height: 120%;
   translate: -50% -50%;
   border-radius: 50%;
   background: radial-gradient(circle closest-side,
-    rgba(255, 170, 80, 0.16) 0%,
-    rgba(255, 140, 55, 0.08) 30%,
-    rgba(210, 95, 30, 0.03)  60%,
-    transparent 100%);
+    rgba(255, 170, 80, 0.08) 0%,
+    rgba(255, 140, 55, 0.035) 30%,
+    transparent 70%);
   filter: blur(22px);
 }
 
-/* Tight, hot core that looks like light coming through the glass */
 .hero__lantern-glow::after {
   content: "";
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 26%;
-  height: 34%;
+  width: 20%;
+  height: 26%;
   translate: -50% -50%;
   border-radius: 40%;
   background: radial-gradient(ellipse closest-side,
-    rgba(255, 252, 232, 0.95) 0%,
-    rgba(255, 232, 160, 0.7) 40%,
-    rgba(255, 190, 90, 0.25) 75%,
+    rgba(255, 252, 232, 0.55) 0%,
+    rgba(255, 232, 160, 0.38) 40%,
+    rgba(255, 190, 90, 0.12) 75%,
     transparent 100%);
-  filter: blur(5px);
+  filter: blur(6px);
 }
 
-/* ---- Light spilled on the rock: flattened ellipse, brighter close to the lantern ---- */
+/* ---- Light spilled on the rock: night only ---- */
 .hero__lantern-pool {
   position: absolute;
   z-index: -1;
@@ -511,55 +512,18 @@
   transform: translateX(-50%);
   border-radius: 50%;
   pointer-events: none;
-  opacity: 0;
+  opacity: calc(var(--lit) * var(--dark));
   background: radial-gradient(ellipse closest-side,
     rgba(255, 190, 100, 0.55) 0%,
     rgba(255, 160, 75, 0.30) 25%,
     rgba(230, 120, 45, 0.13) 55%,
     rgba(180, 80, 25, 0.04) 80%,
     transparent 100%);
-  filter: blur(8px);
-  transition: opacity 1.8s ease;
+  filter: blur(8px) opacity(var(--flame, 1));
 }
-
-:root[data-theme='dark'] .hero__lantern-glow,
-:root[data-theme='dark'] .hero__lantern-pool {
-  opacity: 1;
-}
-
-/* Candle flame flicker: irregular, small intensity + size changes (not a metronome) */
-:root[data-theme='dark'] .hero__lantern-glow {
-  animation: hero-lantern-flicker 4.3s linear infinite;
-}
-:root[data-theme='dark'] .hero__lantern-pool {
-  animation: hero-lantern-flicker-pool 4.3s linear infinite;
-}
-
-@keyframes hero-lantern-flicker {
-  0%   { opacity: 1;    scale: 1; }
-  7%   { opacity: 0.93; scale: 0.985; }
-  13%  { opacity: 1;    scale: 1.01; }
-  29%  { opacity: 0.9;  scale: 0.99; }
-  34%  { opacity: 0.97; scale: 1.005; }
-  51%  { opacity: 1;    scale: 1.015; }
-  63%  { opacity: 0.88; scale: 0.98; }
-  70%  { opacity: 0.96; scale: 1; }
-  86%  { opacity: 0.92; scale: 0.995; }
-  100% { opacity: 1;    scale: 1; }
-}
-
-@keyframes hero-lantern-flicker-pool {
-  0%, 100% { opacity: 1; }
-  13%  { opacity: 0.95; }
-  29%  { opacity: 0.88; }
-  51%  { opacity: 1; }
-  63%  { opacity: 0.86; }
-  86%  { opacity: 0.93; }
-}
-
 
 /* ==========================================================================
-   LANTERN LIGHT THROW — driven by --flame (set every frame by lib/flame.ts)
+   LANTERN LIGHT THROW — scene-wide, night only, scales with --lit
    ========================================================================== */
 
 .hero::after {
@@ -573,10 +537,11 @@
   inset: 0;
   z-index: 14;
   pointer-events: none;
-  opacity: 0;
   mix-blend-mode: screen;
   transform-origin: var(--lx) var(--ly);
-  /* keep the light on the ground, out of the sky/mountains */
+  opacity: calc(var(--lit) * var(--dark)*0.8);
+  filter: opacity(var(--flame, 1));
+  scale: calc(0.97 + var(--flame, 1) * 0.04);
   -webkit-mask-image: linear-gradient(180deg, transparent 36%, #000 60%);
   mask-image: linear-gradient(180deg, transparent 36%, #000 60%);
   background:
@@ -595,41 +560,240 @@
       rgba(175, 68, 26, 0.06) 65%,
       rgba(150, 52, 20, 0.03) 85%,
       rgba(130, 44, 18, 0) 100%);
-  transition: opacity 1.8s ease;
 }
 
-:root[data-theme='dark'] .hero::after {
-  opacity: 1;
-  filter: opacity(var(--flame, 1));
-  scale: calc(0.97 + var(--flame, 1) * 0.04);
-}
-
-/* Lantern body + glow + pool all follow the same flame value */
-:root[data-theme='dark'] .hero__lantern-night {
-  transition: opacity 1.6s ease;   /* no filter transition, or it smears the flicker */
-  filter: drop-shadow(0 3px 4px rgba(20, 15, 10, 0.35)) saturate(1.15)
-          brightness(calc(1 + var(--flame, 1) * 0.4)) contrast(1.05);
-}
-
-:root[data-theme='dark'] .hero__lantern-glow {
-  opacity: 1;
-  filter: blur(1.5px) opacity(var(--flame, 1));
-  scale: calc(0.94 + var(--flame, 1) * 0.08);
-}
-
-:root[data-theme='dark'] .hero__lantern-pool {
-  opacity: 1;
-  filter: blur(8px) opacity(var(--flame, 1));
-}
-
-/* Book and bag catch the flicker too */
-:root[data-theme='dark'] .hero__notebook img {
-  filter: brightness(calc(1.7 + var(--flame, 1) * 0.9)) saturate(1.1) sepia(0.2)
+/* Notebook: dimmed at night, picks up the lantern light only while it is lit */
+.hero__notebook img {
+  filter: brightness(calc(1 + var(--dark) * (0.2 + var(--lit) * (0.5 + var(--flame, 1) * 0.9))))
+          saturate(calc(1 + var(--dark) * 0.1))
+          sepia(calc(var(--dark) * 0.2))
           drop-shadow(0 4px 3px rgba(22, 18, 12, 0.32));
 }
 
 @media (max-width: 720px), (max-aspect-ratio: 1/1) {
   .hero::after { --lx: 81%; --ly: 85%; --rx: 190%; --ry: 40%; }
+}
+
+
+/* ==========================================================================
+   INTERACTIVE OBJECTS — grab-hand cursor, proximity hit area, tooltip, prompt
+   ========================================================================== */
+
+.hero__lantern,
+.hero__notebook {
+  cursor: grab;                    /* open hand */
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hero__lantern:active,
+.hero__notebook:active {
+  cursor: grabbing;                /* closed, dragging hand while pressed */
+}
+
+/* Invisible halo: the hand appears (and clicks register) a little before the cursor touches the object */
+.hero__lantern::after,
+.hero__notebook::after {
+  content: '';
+  position: absolute;
+  inset: -16px;
+  border-radius: 50%;
+}
+
+/* ---- Notebook as a button ---- */
+.hero__notebook {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  appearance: none;
+  transition: transform 0.35s cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+
+.hero__notebook:hover,
+.hero__notebook:focus-visible {
+  transform: rotate(-9deg) translateY(-4px) scale(1.05);
+}
+
+.hero__notebook:active {
+  transform: rotate(-9deg) translateY(0) scale(0.98);
+}
+
+.hero__notebook:focus-visible {
+  outline: 2px solid rgba(255, 200, 130, 0.8);
+  outline-offset: 6px;
+  border-radius: 8px;
+}
+
+/* ---- Shared look for the lantern tooltip and notebook prompt ----
+   Cream by day, deep navy by night, blended by --dark so it fades with the theme. */
+.hero__tip,
+.hero__notebook-prompt-pill {
+  --tip-bg: color-mix(in srgb, #0b1020 calc(var(--dark) * 100%), #f6eedc);
+  --tip-fg: color-mix(in srgb, #f6eedc calc(var(--dark) * 100%), #25382f);
+  position: relative;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid rgba(255, 190, 120, 0.4);
+  border-radius: 999px;
+  background: var(--tip-bg);
+  color: var(--tip-fg);
+  font: 600 0.74rem/1 'Open Sans', 'Noto Sans', system-ui, sans-serif;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+/* little arrow pointing down at the object */
+.hero__tip::after,
+.hero__notebook-prompt-pill::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 8px;
+  height: 8px;
+  background: var(--tip-bg);
+  border-right: 1px solid rgba(255, 190, 120, 0.4);
+  border-bottom: 1px solid rgba(255, 190, 120, 0.4);
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+/* ---- Lantern tooltip: appears on hover / keyboard focus ---- */
+.hero__tip {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: calc(100% + 6px);
+  opacity: 0;
+  translate: -50% 6px;
+  rotate: 4.5deg;                  /* cancels the lantern's -4.5deg tilt so the label stays level */
+  pointer-events: none;
+  transition: opacity 0.2s ease, translate 0.2s ease;
+}
+
+.hero__lantern:hover .hero__tip,
+.hero__lantern:focus-visible .hero__tip {
+  opacity: 1;
+  translate: -50% 0;
+}
+
+@media (hover: none) {
+  .hero__tip { display: none; }    /* touch screens have no hover; the tap itself toggles it */
+}
+
+/* ---- Notebook prompt: always visible until the notebook has been opened ---- */
+.hero__notebook-prompt {
+  position: absolute;
+  z-index: 16;
+  left: 50%;
+  bottom: calc(100% + 12px);
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+  white-space: nowrap;
+  transition: opacity 0.5s ease;
+  rotate: 9deg;
+}
+
+.hero__notebook-prompt.is-hidden {
+  opacity: 0;
+}
+
+.hero__arrow--notebook {
+  margin-top: 6px;
+  animation: hero-arrow-bounce-flow 1.3s ease-in-out infinite;
+}
+
+.hero__notebook-prompt-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  animation:
+    hero-prompt-in 0.8s ease 1.2s backwards,
+    hero-prompt-bob 2.6s ease-in-out 2s infinite;
+}
+
+.hero__notebook:hover ~ .hero__notebook-prompt .hero__notebook-prompt-pill {
+  filter: brightness(1.12);
+}
+
+.hero__notebook-prompt-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #f0a06a;
+  animation: hero-prompt-ping 1.8s ease-out infinite;
+}
+
+@keyframes hero-prompt-in  { from { opacity: 0; scale: 0.9; } }
+@keyframes hero-prompt-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -5px; } }
+@keyframes hero-prompt-ping {
+  0%   { box-shadow: 0 0 0 0 rgba(240, 160, 106, 0.7); }
+  100% { box-shadow: 0 0 0 10px rgba(240, 160, 106, 0); }
+}
+
+@media (max-width: 720px), (max-aspect-ratio: 1/1) {
+  .hero__notebook-prompt {
+    left: 50%;
+    right: auto;
+    bottom: calc(100% + 12px);
+    transform: translateX(-50%);
+  }
+}
+
+/* ---- Bouncing "click me" arrows ---- */
+.hero__arrow {
+  display: block;
+  width: 20px;
+  height: 20px;
+  fill: #fff;
+  stroke: none;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.6));
+  pointer-events: none;
+}
+
+/* Lantern arrow: floats above the lantern, level despite its tilt, hides when the tooltip appears */
+.hero__arrow--lantern {
+  --arrow-gap: 4px;                      /* raise if the PNG has transparent padding above the lantern */
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: calc(100% + var(--arrow-gap));
+  rotate: 4.5deg;                        /* cancels the lantern's -4.5deg tilt */
+  translate: -50% 0;
+  animation: hero-arrow-bounce 1.3s ease-in-out infinite;
+  transition: opacity 0.2s ease;
+}
+
+.hero__lantern:hover .hero__arrow--lantern,
+.hero__lantern:focus-visible .hero__arrow--lantern {
+  opacity: 0;
+}
+
+/* Notebook arrow: sits right under the prompt pill, pointing at the book */
+.hero__notebook-prompt { --prompt-lift: 0.6; }   /* lower = arrow closer to the book */
+
+.hero__arrow--notebook {
+  margin-top: 6px;
+  animation: hero-arrow-bounce-flow 1.3s ease-in-out infinite;
+}
+
+/* The arrow replaces the pill's own little tail */
+.hero__notebook-prompt-pill::after { display: none; }
+
+@keyframes hero-arrow-bounce {
+  0%, 100% { translate: -50% 0; }
+  50%      { translate: -50% 7px; }
+}
+
+@keyframes hero-arrow-bounce-flow {
+  0%, 100% { translate: 0 0; }
+  50%      { translate: 0 7px; }
 }
 
 /* Dust + small stars: one 1px element each, every star is a static box-shadow */
@@ -995,7 +1159,6 @@
    ========================================================================== */
 
 .hero__parallax--backpack {
- 
   z-index: 12;
 }
 
@@ -1590,3 +1753,74 @@
 @property --sky-4 { syntax: '<color>'; inherits: false; initial-value: #f3e3bd; }
 @property --sky-5 { syntax: '<color>'; inherits: false; initial-value: #f4d29c; }
 @property --sky-6 { syntax: '<color>'; inherits: false; initial-value: #ecc18a; }
+@property --lit  { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --dark { syntax: '<number>'; inherits: true; initial-value: 0; }
+
+
+/* FIX: Notebook interaction indicator visibility */
+.hero__notebook {
+  z-index: 12 !important;
+  overflow: visible !important;
+}
+
+.hero__notebook-prompt {
+  position: absolute !important;
+  z-index: 18 !important;
+
+  left: 50% !important;
+  right: auto !important;
+  bottom: calc(15% + 10px) !important;
+
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+
+  width: max-content;
+  transform: translateX(-50%) !important;
+
+  opacity: 1;
+  visibility: visible;
+  pointer-events: none;
+}
+
+.hero__notebook-prompt.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.hero__arrow--notebook {
+  display: block !important;
+  width: 20px;
+  height: 20px;
+  margin-top: -2px;
+  margin-bottom: 10px;
+
+  fill: #fff;
+  opacity: 1;
+  animation: hero-arrow-bounce-flow 1.3s ease-in-out infinite;
+}
+
+
+/* Notebook prompt: lives above the veil and throw, fixed colors */
+.hero__notebook-prompt {
+  position: absolute !important;
+  z-index: 20 !important;               /* above veil (14), throw (14), fireflies (15) */
+  right: calc(21% + clamp(140px, 9vw, 185px) / 2) !important;
+  left: auto !important;
+  bottom: calc(1% + clamp(140px, 9vw, 185px) * 0.55) !important;
+  transform: translateX(50%) !important;
+  rotate: 0deg;
+  mix-blend-mode: normal;
+}
+
+.hero__notebook-prompt-pill {
+  --tip-bg: #0b1020;                    /* fixed, no day/night blend */
+  --tip-fg: #f6eedc;
+  background: #0b1020;
+  color: #f6eedc;
+  border-color: rgba(255, 190, 120, 0.4);
+}
+
+.hero__arrow--notebook {
+  fill: #fff;
+}
