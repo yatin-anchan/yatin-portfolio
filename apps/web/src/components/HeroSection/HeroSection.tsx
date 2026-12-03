@@ -9,7 +9,6 @@ import nightAmbience from '../../assets/audio/mountain-night-ambience.mp3';
 import windAmbience from '../../assets/audio/freesound_community-lonely-winter-breeze-36867.mp3';
 import flagAmbience from '../../assets/audio/freesound_community-cloth-flapping-on-a-clothesline-gently-6148.mp3';
 import TextFog from '../elements/TextFog';
-import { startFlame } from '../../lib/flame';
 
 import treeBranch from '../../assets/tree-branch.png';
 import cairnWithBanner from '../../assets/cairn-with-banner.png';
@@ -22,7 +21,6 @@ import prayerFlags from '../../assets/prayer-flags.png';
 import wildflowerGrass from '../../assets/wildflower-grass.png';
 import leafImage from '../../assets/leaf.png';
 import fieldNotebook from '../../assets/Vintage Leather Field Notebook.png';
-import fg2 from '../../assets/Rocky Meadow Foreground with Wildflowers.png';
 import lanternDay from '../../assets/Vintage Lantern Three-Quarter View.png';
 import lanternNight from '../../assets/Rustic Lantern with Warm Flame.png';
 
