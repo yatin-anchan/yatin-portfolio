@@ -27,6 +27,10 @@ const envSchema = z
   .url()
   .default('http://localhost:5173/admin/reset-password'),
 
+  ALTERNATE_FRONTEND_URL: z.string().url().optional(),
+
+ALTERNATE_PASSWORD_RESET_URL: z.string().url().optional(),
+
   CLOUDINARY_CLOUD_NAME: z.string().trim().min(1).optional(),
 CLOUDINARY_API_KEY: z.string().trim().min(1).optional(),
 CLOUDINARY_API_SECRET: z.string().trim().min(1).optional(),

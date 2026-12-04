@@ -2,7 +2,14 @@
 import type { RequestHandler } from 'express';
 import { env } from '../config/env.js';
 
-const trustedOrigin = new URL(env.FRONTEND_URL).origin;
+const trustedOrigins = new Set(
+  [
+    env.FRONTEND_URL,
+    env.ALTERNATE_FRONTEND_URL,
+  ]
+    .filter((url): url is string => Boolean(url))
+    .map((url) => new URL(url).origin),
+);
 
 const SAFE_METHODS = new Set([
   'GET',
@@ -22,7 +29,7 @@ export const requireTrustedOrigin: RequestHandler = (
 
   const origin = req.get('origin');
 
-  if (!origin || origin !== trustedOrigin) {
+  if (!origin || !trustedOrigins.has(origin)) {
     res.status(403).json({
       error: {
         code: 'UNTRUSTED_ORIGIN',

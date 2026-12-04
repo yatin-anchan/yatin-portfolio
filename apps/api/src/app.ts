@@ -18,9 +18,23 @@ app.disable('x-powered-by');
 
 app.use(helmet());
 
+const allowedOrigins = [
+  env.FRONTEND_URL,
+  env.ALTERNATE_FRONTEND_URL,
+]
+  .filter((url): url is string => Boolean(url))
+  .map((url) => new URL(url).origin);
+
 app.use(
   cors({
-    origin: new URL(env.FRONTEND_URL).origin,
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin)) {
+        callback(null, true);
+        return;
+      }
+
+      callback(new Error('Origin not allowed by CORS'));
+    },
     credentials: true,
     methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
