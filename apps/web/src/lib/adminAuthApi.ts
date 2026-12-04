@@ -38,11 +38,9 @@ export class AdminApiError extends Error {
 }
 
 function getApiBaseUrl(): string {
-  const configuredBaseUrl =
-    import.meta.env.VITE_API_BASE_URL?.replace(/\/+$/, '');
-
-  return configuredBaseUrl
-    ?? (import.meta.env.DEV ? 'http://localhost:3000' : '');
+  return import.meta.env.DEV
+    ? 'http://localhost:3000'
+    : '';
 }
 
 export async function adminApiRequest<T>(

@@ -36,9 +36,9 @@ function isAboutContent(value: unknown): value is ProfileAboutContent {
 export async function fetchPublicProfile(
   signal: AbortSignal,
 ): Promise<PublicProfile> {
-  const configuredBaseUrl = import.meta.env.VITE_API_BASE_URL?.replace(/\/+$/, '');
-  const baseUrl = configuredBaseUrl
-    ?? (import.meta.env.DEV ? 'http://localhost:3000' : '');
+  const baseUrl = import.meta.env.DEV
+  ? 'http://localhost:3000'
+  : '';
   const response = await fetch(`${baseUrl}/api/profile`, {
     headers: { Accept: 'application/json' },
     signal,
